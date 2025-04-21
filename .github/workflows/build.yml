@@ -20,29 +20,40 @@ jobs:
       run: |
         sudo apt update
         sudo apt install -y golang-go podman
-        
+
     - name: Add Go bin directory to PATH
       run: echo "$HOME/go/bin" >> $GITHUB_PATH
-      
+
     - name: Install xcaddy
-      run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+      run: |
+        go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
 
     - name: Build Caddy with caddy-l4
       run: |
         xcaddy build --with github.com/mholt/caddy-l4
 
-    - name: Build Docker image with Podman
+    - name: Extract Caddy version
+      id: caddy_version
+      run: |
+        VERSION=$(./caddy version | cut -d' ' -f1)
+        echo "CADDY_VERSION=$VERSION" >> $GITHUB_ENV
+        echo "Using version: $VERSION"
+
+    - name: Build image with Podman
       run: |
         podman build -t caddy-l4 .
 
-    - name: Log in to Docker Hub
-      run: |
-        echo ${{ secrets.DOCKER_HUB_TOKEN }} | podman login -u ${{ github.actor }} --password-stdin
-
-    - name: Tag Docker image for Docker Hub
+    - name: Tag images
       run: |
         podman tag caddy-l4 docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
+        podman tag caddy-l4 docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:$CADDY_VERSION
 
-    - name: Push Docker image to Docker Hub
+    - name: Login to Docker Hub
+      run: |
+        echo ${{ secrets.DOCKER_HUB_TOKEN }} | podman login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin docker.io
+
+    - name: Push images to Docker Hub
       run: |
         podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
+        podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:$CADDY_VERSION
+
