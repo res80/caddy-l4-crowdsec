@@ -76,10 +76,14 @@ jobs:
         podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:$CADDY_VERSION
 
     - name: Save last built version
+      env:
+        GH_PAT: ${{ secrets.GH_PAT }}
       run: |
         echo "$CADDY_VERSION" > LAST_BUILD_VERSION
         git config user.name github-actions
         git config user.email github-actions@github.com
         git add LAST_BUILD_VERSION
-        git commit -m "Track built Caddy version: $CADDY_VERSION"
-        git push
+        git commit -m "Track built Caddy version: $CADDY_VERSION" || exit 0
+        git remote set-url origin https://x-access-token:${GH_PAT}@github.com/${{ github.repository }}.git
+        git push origin HEAD
+
