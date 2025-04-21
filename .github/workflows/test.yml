@@ -16,11 +16,16 @@ jobs:
         with:
           fetch-depth: 0  # Ensures you have the full Git history
 
-      # Step 2: Set up Git user configuration (for committing)
-      - name: Set Git user
+  #    # Step 2: Set up Git user configuration (for committing)
+  #    - name: Set Git user
+  #      run: |
+  #        git config user.name "GitHub Actions"
+  #        git config user.email "github-actions@github.com"
+       # Step 2: Set up Git user configuration
+      - name: Set up Git user
         run: |
-          git config user.name "GitHub Actions"
-          git config user.email "github-actions@github.com"
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "github-actions@github.com"
 
       # Step 3: Make a simple change to a file (e.g., add a timestamp)
       - name: Make a change
@@ -29,24 +34,20 @@ jobs:
           cat test_file.txt
 
 
-      # Step 4: Add, commit, and push the change to GitHub
-      #- name: Commit and push changes
-      #  run: |
-      #    git add test_file.txt
-      #    git commit -m "Test commit with timestamp" || echo "No changes to commit."
-      #    git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/${{ github.repository }}.git
-      #    git push origin HEAD
-
-      # Step: Commit and push changes
+# Step: Commit and push changes
       - name: Commit and push changes
         run: |
-          git add test_file.txt  # Add the untracked file
+          git add test_file.txt  # Stage the file
           git commit -m "Test commit with timestamp" || echo "No changes to commit."
-          git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/${{ github.repository }}.git
-          git push origin HEAD
-
-      - name: Debug Git Configuration
-        run: |
+          echo "Pushing changes to GitHub..."
+          # Debugging: Show the current git remote configuration
           git remote -v
-          git status
-          git branch --show-current    
+          # Set the correct remote URL for pushing using the token
+          git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/${{ github.repository }}.git
+          # Push the changes
+          git push --verbose origin HEAD
+      
+      - name: Print GH_PAT for Debugging (ONLY FOR TESTING)
+        run: echo "Token:${{ secrets.GH_PAT }}"
+
+
