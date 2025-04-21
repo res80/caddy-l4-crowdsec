@@ -1,4 +1,4 @@
-name: Build and Push Caddy with caddy-l4
+name: Build and Push Caddy with caddy-l4 to Docker Hub
 
 on:
   schedule:
@@ -31,10 +31,14 @@ jobs:
       run: |
         podman build -t caddy-l4 .
 
-    - name: Push to Docker Hub (Optional)
+    - name: Log in to Docker Hub
       run: |
-        podman tag caddy-l4 username/caddy-l4:latest
-        podman push username/caddy-l4:latest
-      env:
-        DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-        DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        echo ${{ secrets.DOCKER_HUB_TOKEN }} | podman login -u ${{ github.actor }} --password-stdin
+
+    - name: Tag Docker image for Docker Hub
+      run: |
+        podman tag caddy-l4 ${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
+
+    - name: Push Docker image to Docker Hub
+      run: |
+        podman push ${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
