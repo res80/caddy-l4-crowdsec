@@ -27,11 +27,7 @@ jobs:
         run: |
           echo "Commit test on $(date)" >> test_file.txt
           cat test_file.txt
-      - name: Debug Git Configuration
-        run: |
-          git remote -v
-          git status
-          git branch --show-current
+
 
       # Step 4: Add, commit, and push the change to GitHub
       #- name: Commit and push changes
@@ -48,3 +44,9 @@ jobs:
           git commit -m "Test commit with timestamp" || echo "No changes to commit."
           git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/${{ github.repository }}.git
           git push origin HEAD
+
+      - name: Debug Git Configuration
+        run: |
+          git remote -v
+          git status
+          git branch --show-current    
