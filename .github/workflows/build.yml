@@ -20,7 +20,10 @@ jobs:
       run: |
         sudo apt update
         sudo apt install -y golang-go podman
-
+        
+    - name: Add Go bin directory to PATH
+      run: echo "$HOME/go/bin" >> $GITHUB_PATH
+      
     - name: Install xcaddy
       run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
 
