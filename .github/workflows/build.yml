@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main  # Bei Änderungen im Main-Branch
+  workflow_dispatch:  # Ermöglicht manuelles Auslösen des Workflows
 
 jobs:
   build:
