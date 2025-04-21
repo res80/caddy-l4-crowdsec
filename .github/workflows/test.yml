@@ -27,6 +27,11 @@ jobs:
         run: |
           echo "Commit test on $(date)" >> test_file.txt
           cat test_file.txt
+      - name: Debug Git Configuration
+        run: |
+          git remote -v
+          git status
+          git branch --show-current
 
       # Step 4: Add, commit, and push the change to GitHub
       - name: Commit and push changes
