@@ -13,32 +13,22 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v3
 
-    - name: Get latest versions (Caddy and caddy-l4)
+    - name: Get latest Caddy version
       id: get_versions
       run: |
         # Get the latest Caddy version
         CADDY_VERSION=$(curl -s https://api.github.com/repos/caddyserver/caddy/releases/latest | jq -r .tag_name | sed 's/^v//')
-        
-        # Get the latest caddy-l4 version
-        L4_VERSION=$(git ls-remote --tags https://github.com/mholt/caddy-l4.git | \
-          grep -o 'refs/tags/.*' | cut -d/ -f3 | sort -V | tail -n1 | sed 's/^v//')
-        
-        # Combine versions to track both Caddy and caddy-l4 versions
-        COMBINED="$CADDY_VERSION-l4-$L4_VERSION"
 
-        # Set environment variables for later steps
+        # Set environment variable for later steps
         echo "CADDY_VERSION=$CADDY_VERSION" >> $GITHUB_ENV
-        echo "L4_VERSION=$L4_VERSION" >> $GITHUB_ENV
-        echo "COMBINED_VERSION=$COMBINED" >> $GITHUB_ENV
-
-        echo "Combined version: $COMBINED"
+        echo "Latest Caddy version: $CADDY_VERSION"
 
         # Check if the version has already been built, and skip if not needed
-        if [[ -f LAST_BUILD_VERSION ]] && grep -q "$COMBINED" LAST_BUILD_VERSION; then
-          echo "No new version to build"
+        if [[ -f LAST_BUILD_VERSION ]] && grep -q "$CADDY_VERSION" LAST_BUILD_VERSION; then
+          echo "No new Caddy version to build"
           echo "skip=true" >> $GITHUB_OUTPUT
         else
-          echo "New version detected: $COMBINED"
+          echo "New Caddy version detected: $CADDY_VERSION"
           echo "skip=false" >> $GITHUB_OUTPUT
         fi
 
@@ -59,16 +49,16 @@ jobs:
 
     - name: Build Caddy with caddy-l4
       run: |
-        xcaddy build $CADDY_VERSION --with github.com/mholt/caddy-l4@$L4_VERSION
+        xcaddy build $CADDY_VERSION --with github.com/mholt/caddy-l4
 
     - name: Build image with Podman
       run: |
-        podman build -t caddy .
+        podman build -t caddy-l4 .
 
     - name: Tag Docker image
       run: |
-        podman tag caddy docker.io/${{ secrets.DOCKER_USERNAME }}/caddy:latest
-        podman tag caddy docker.io/${{ secrets.DOCKER_USERNAME }}/caddy:$COMBINED_VERSION
+        podman tag caddy-l4 docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
+        podman tag caddy-l4 docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:$CADDY_VERSION
 
     - name: Login to Docker Hub
       run: |
@@ -76,14 +66,14 @@ jobs:
 
     - name: Push Docker images
       run: |
-        podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy:latest
-        podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy:$COMBINED_VERSION
+        podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
+        podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:$CADDY_VERSION
 
     - name: Save last built version
       run: |
-        echo "$COMBINED" > LAST_BUILD_VERSION
+        echo "$CADDY_VERSION" > LAST_BUILD_VERSION
         git config user.name github-actions
         git config user.email github-actions@github.com
         git add LAST_BUILD_VERSION
-        git commit -m "Track built version: $COMBINED"
+        git commit -m "Track built Caddy version: $CADDY_VERSION"
         git push
