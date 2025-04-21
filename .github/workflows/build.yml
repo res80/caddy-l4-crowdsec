@@ -41,8 +41,8 @@ jobs:
 
     - name: Tag Docker image for Docker Hub
       run: |
-        podman tag caddy-l4 ${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
+        podman tag caddy-l4 docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
 
     - name: Push Docker image to Docker Hub
       run: |
-        podman push ${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
+        podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
