@@ -1,5 +1,6 @@
-name: Test Commit to GitHub
 set-x
+name: Test Commit to GitHub
+
 on:
   push:
     branches:
