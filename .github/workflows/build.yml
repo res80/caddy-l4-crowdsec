@@ -1,0 +1,40 @@
+name: Build and Push Caddy with caddy-l4
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'  # Jeden Sonntag um Mitternacht
+  push:
+    branches:
+      - main  # Bei Änderungen im Main-Branch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v2
+
+    - name: Install dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y golang-go podman
+
+    - name: Install xcaddy
+      run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+
+    - name: Build Caddy with caddy-l4
+      run: |
+        xcaddy build --with github.com/mholt/caddy-l4
+
+    - name: Build Docker image with Podman
+      run: |
+        podman build -t caddy-l4 .
+
+    - name: Push to Docker Hub (Optional)
+      run: |
+        podman tag caddy-l4 username/caddy-l4:latest
+        podman push username/caddy-l4:latest
+      env:
+        DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+        DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
