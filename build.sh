@@ -9,4 +9,4 @@ fi
 xcaddy build --with github.com/mholt/caddy-l4
 
 # Baue das Docker-Image
-podman build -t custom-caddy-l4 .
+podman build -t caddy-l4 .
