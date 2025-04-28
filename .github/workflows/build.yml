@@ -2,7 +2,7 @@ name: Build Caddy with caddy-l4
 
 on:
   schedule:
-    - cron: '0 4 * * *'  # Daily at 04:00 UTC
+    - cron: '0 4 * * 6'  # Every Saturday at 04:00 UTC
   workflow_dispatch:
 
 jobs:
