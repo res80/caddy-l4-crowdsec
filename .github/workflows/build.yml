@@ -41,16 +41,15 @@ jobs:
         echo "$CADDY_BUILT_VERSION" > LAST_BUILD_VERSION
 
     - name: Build image with Podman
-      run: podman build -t caddy-l4 .
+      run: podman build -t caddy-l4 . --label org.opencontainers.image.source=https://github.com/res80/caddy-l4
 
     - name: Tag Docker image
       run: |
         podman tag caddy-l4 ghcr.io/${{ github.repository_owner }}/caddy-l4:latest
         podman tag caddy-l4 ghcr.io/${{ github.repository_owner }}/caddy-l4:$CADDY_VERSION
 
-    - name: Login to Docker Hub
-      run: |
-        echo "${{ secrets.GH_PAT }}" | podman login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+    - name: Login to GitHub Container Registry
+      run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
 
     - name: Push Docker images
       run: |
@@ -59,7 +58,7 @@ jobs:
 
     - name: Save last built version
       env:
-        GH_PAT: ${{ secrets.GH_PAT }}
+        GH_PAT: ${{ secrets.GITHUB_TOKEN }}
       run: |
         git config user.name github-actions
         git config user.email github-actions@github.com
