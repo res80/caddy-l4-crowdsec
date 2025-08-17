@@ -20,7 +20,7 @@ jobs:
       run: |
         # Get the latest Caddy version
         CADDY_VERSION=$(curl -s https://api.github.com/repos/caddyserver/caddy/releases/latest | jq -r .tag_name | sed 's/^v//')
-
+  
         # Set environment variable for later steps
         echo "CADDY_VERSION=$CADDY_VERSION" >> $GITHUB_ENV
         echo "Latest Caddy version: $CADDY_VERSION"
@@ -57,8 +57,7 @@ jobs:
         echo "Building Caddy version: $XCADDY_VERSION with caddy-l4"
         
         # Build using xcaddy
-        xcaddy build $XCADDY_VERSION --with github.com/mholt/caddy-l4
-
+        xcaddy build --with github.com/mholt/caddy-l4
     - name: Build image with Podman
       run: |
         podman build -t caddy-l4 .
