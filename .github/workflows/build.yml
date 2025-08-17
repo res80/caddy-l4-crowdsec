@@ -65,17 +65,17 @@ jobs:
 
     - name: Tag Docker image
       run: |
-        podman tag caddy-l4 docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
-        podman tag caddy-l4 docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:$CADDY_VERSION
-
+        podman tag caddy-l4 ghcr.io/${{ github.repository_owner }}/caddy-l4:latest
+        podman tag caddy-l4 ghcr.io/${{ github.repository_owner }}/caddy-l4:$CADDY_VERSION
+        
     - name: Login to Docker Hub
       run: |
-        echo "${{ secrets.DOCKER_HUB_TOKEN }}" | podman login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin docker.io
+        echo "${{ secrets.GH_PAT }}" | podman login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
 
     - name: Push Docker images
       run: |
-        podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:latest
-        podman push docker.io/${{ secrets.DOCKER_USERNAME }}/caddy-l4:$CADDY_VERSION
+       podman push ghcr.io/${{ github.repository_owner }}/caddy-l4:latest
+       podman push ghcr.io/${{ github.repository_owner }}/caddy-l4:$CADDY_VERSION
 
     - name: Save last built version
       env:
