@@ -49,7 +49,7 @@ jobs:
         podman tag caddy-l4 ghcr.io/${{ github.repository_owner }}/caddy-l4:$CADDY_VERSION
 
     - name: Login to GitHub Container Registry
-      run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+      run: echo "${{ secrets.GH_PAT }}" | podman login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
 
     - name: Push Docker images
       run: |
@@ -58,7 +58,7 @@ jobs:
 
     - name: Save last built version
       env:
-        GH_PAT: ${{ secrets.GITHUB_TOKEN }}
+        GH_PAT: ${{ secrets.GH_PAT }}
       run: |
         git config user.name github-actions
         git config user.email github-actions@github.com
