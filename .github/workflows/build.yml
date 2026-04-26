@@ -36,7 +36,9 @@ jobs:
     - name: Build Caddy with caddy-l4
       run: |
         echo "Building Caddy with caddy-l4..."
-        xcaddy build --with github.com/mholt/caddy-l4
+        xcaddy build \
+          --with github.com/mholt/caddy-l4 \
+          --with github.com/hslatman/caddy-crowdsec-bouncer
         
         # Capture actual built version
         CADDY_BUILT_VERSION=$(./caddy version | awk '{print $1}')
