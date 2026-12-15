@@ -1,5 +1,5 @@
 ```yaml
-name: Build Caddy with caddy-l4 & crowdsec bouncer
+name: Build Caddy with caddy-l4 and crowdsec bouncer
 
 on:
   schedule:
