@@ -1,4 +1,4 @@
-name: Build Caddy with caddy-l4
+name: Build Caddy with caddy-l4 and crowdsec-bouncer
 
 on:
   schedule:
