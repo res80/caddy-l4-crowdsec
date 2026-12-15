@@ -1,4 +1,4 @@
-name: Build Caddy with caddy-l4 and crowdsec bouncer
+name: Build Caddy with caddy-l4
 
 on:
   schedule:
@@ -139,3 +139,4 @@ jobs:
         git add LAST_BUILD_VERSION
         git commit -m "Track built version: $IMAGE_VERSION"
         git push origin HEAD
+        
