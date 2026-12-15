@@ -1,4 +1,3 @@
-```yaml
 name: Build Caddy with caddy-l4 and crowdsec bouncer
 
 on:
@@ -140,4 +139,3 @@ jobs:
         git add LAST_BUILD_VERSION
         git commit -m "Track built version: $IMAGE_VERSION"
         git push origin HEAD
-```
