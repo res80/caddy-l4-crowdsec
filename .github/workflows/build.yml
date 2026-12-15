@@ -1,0 +1,136 @@
+name: Build Caddy with caddy-l4
+
+on:
+  schedule:
+    - cron: '0 4 * * 6'  # Every Saturday at 04:00 UTC
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Install dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y podman jq git
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: stable
+
+    - name: Add Go bin to PATH
+      run: echo "$HOME/go/bin" >> $GITHUB_PATH
+
+    - name: Install xcaddy
+      run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+
+    # ------------------------------------------
+    # Check source versions
+    # ------------------------------------------
+
+    - name: Check latest versions
+      id: versions
+      run: |
+        CADDY_VERSION=$(go list -m -f '{{.Version}}' github.com/caddyserver/caddy/v2@latest)
+        L4_VERSION=$(go list -m -f '{{.Version}}' github.com/mholt/caddy-l4@latest)
+        BOUNCER_VERSION=$(go list -m -f '{{.Version}}' github.com/hslatman/caddy-crowdsec-bouncer@latest)
+
+        IMAGE_VERSION="${CADDY_VERSION}_${L4_VERSION}_${BOUNCER_VERSION}"
+
+        echo "Caddy: $CADDY_VERSION"
+        echo "caddy-l4: $L4_VERSION"
+        echo "CrowdSec Bouncer: $BOUNCER_VERSION"
+        echo "Combined version: $IMAGE_VERSION"
+
+        echo "IMAGE_VERSION=$IMAGE_VERSION" >> $GITHUB_ENV
+
+        LAST_VERSION=$(cat LAST_BUILD_VERSION 2>/dev/null || echo "")
+
+        if [ "$IMAGE_VERSION" = "$LAST_VERSION" ]; then
+          echo "changed=false" >> $GITHUB_OUTPUT
+          echo "No updates found. Skipping build."
+        else
+          echo "changed=true" >> $GITHUB_OUTPUT
+          echo "Updates detected. Starting build."
+        fi
+
+    # ------------------------------------------
+    # Build Caddy
+    # ------------------------------------------
+
+    - name: Build Caddy with plugins
+      if: steps.versions.outputs.changed == 'true'
+      run: |
+        echo "Building Caddy..."
+
+        xcaddy build "$CADDY_VERSION" \
+          --with github.com/mholt/caddy-l4@$L4_VERSION \
+          --with github.com/hslatman/caddy-crowdsec-bouncer@$BOUNCER_VERSION
+
+    # ------------------------------------------
+    # Build container
+    # ------------------------------------------
+
+    - name: Build image with Podman
+      if: steps.versions.outputs.changed == 'true'
+      run: |
+        podman build -t caddy-l4 . \
+          --label org.opencontainers.image.source=https://github.com/res80/caddy-l4 \
+          --label org.opencontainers.image.version=$IMAGE_VERSION
+
+    # ------------------------------------------
+    # Tag image
+    # ------------------------------------------
+
+    - name: Tag Docker image
+      if: steps.versions.outputs.changed == 'true'
+      run: |
+        podman tag caddy-l4 docker.io/res80/caddy-l4:latest
+        podman tag caddy-l4 docker.io/res80/caddy-l4:$IMAGE_VERSION
+
+    # ------------------------------------------
+    # Push image
+    # ------------------------------------------
+
+    - name: Login to Docker Hub
+      if: steps.versions.outputs.changed == 'true'
+      run: |
+        echo "${{ secrets.DOCKERHUB_TOKEN }}" | \
+          podman login docker.io \
+          -u "${{ secrets.DOCKERHUB_USERNAME }}" \
+          --password-stdin
+
+    - name: Push Docker images
+      if: steps.versions.outputs.changed == 'true'
+      run: |
+        podman push docker.io/res80/caddy-l4:latest
+        podman push docker.io/res80/caddy-l4:$IMAGE_VERSION
+
+    # ------------------------------------------
+    # Save version information
+    # ------------------------------------------
+
+    - name: Save last built version
+      if: steps.versions.outputs.changed == 'true'
+      env:
+        GH_PAT: ${{ secrets.GH_PAT }}
+      run: |
+        echo "$IMAGE_VERSION" > LAST_BUILD_VERSION
+
+        git config user.name github-actions
+        git config user.email github-actions@github.com
+
+        git add LAST_BUILD_VERSION
+        git commit -m "Track built version: $IMAGE_VERSION"
+
+        git remote set-url origin \
+          https://x-access-token:${GH_PAT}@github.com/${{ github.repository }}.git
+
+        git push origin HEAD
