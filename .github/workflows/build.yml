@@ -1,9 +1,14 @@
-name: Build Caddy with caddy-l4
+```yaml
+name: Build Caddy with caddy-l4 & crowdsec bouncer
 
 on:
   schedule:
     - cron: '0 4 * * 6'  # Every Saturday at 04:00 UTC
   workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
 
 jobs:
   build:
@@ -49,6 +54,9 @@ jobs:
         echo "CrowdSec Bouncer: $BOUNCER_VERSION"
         echo "Combined version: $IMAGE_VERSION"
 
+        echo "CADDY_VERSION=$CADDY_VERSION" >> $GITHUB_ENV
+        echo "L4_VERSION=$L4_VERSION" >> $GITHUB_ENV
+        echo "BOUNCER_VERSION=$BOUNCER_VERSION" >> $GITHUB_ENV
         echo "IMAGE_VERSION=$IMAGE_VERSION" >> $GITHUB_ENV
 
         LAST_VERSION=$(cat LAST_BUILD_VERSION 2>/dev/null || echo "")
@@ -82,36 +90,40 @@ jobs:
       if: steps.versions.outputs.changed == 'true'
       run: |
         podman build -t caddy-l4 . \
-          --label org.opencontainers.image.source=https://github.com/res80/caddy-l4 \
+          --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
           --label org.opencontainers.image.version=$IMAGE_VERSION
 
     # ------------------------------------------
     # Tag image
     # ------------------------------------------
 
-    - name: Tag Docker image
+    - name: Tag image
       if: steps.versions.outputs.changed == 'true'
       run: |
-        podman tag caddy-l4 docker.io/res80/caddy-l4:latest
-        podman tag caddy-l4 docker.io/res80/caddy-l4:$IMAGE_VERSION
+        podman tag caddy-l4 ghcr.io/${GITHUB_REPOSITORY,,}:latest
+        podman tag caddy-l4 ghcr.io/${GITHUB_REPOSITORY,,}:$IMAGE_VERSION
 
     # ------------------------------------------
-    # Push image
+    # Login to GHCR
     # ------------------------------------------
 
-    - name: Login to Docker Hub
+    - name: Login to GHCR
       if: steps.versions.outputs.changed == 'true'
       run: |
-        echo "${{ secrets.DOCKERHUB_TOKEN }}" | \
-          podman login docker.io \
-          -u "${{ secrets.DOCKERHUB_USERNAME }}" \
+        echo "${{ secrets.GITHUB_TOKEN }}" | \
+          podman login ghcr.io \
+          -u "${{ github.actor }}" \
           --password-stdin
 
-    - name: Push Docker images
+    # ------------------------------------------
+    # Push images
+    # ------------------------------------------
+
+    - name: Push images to GHCR
       if: steps.versions.outputs.changed == 'true'
       run: |
-        podman push docker.io/res80/caddy-l4:latest
-        podman push docker.io/res80/caddy-l4:$IMAGE_VERSION
+        podman push ghcr.io/${GITHUB_REPOSITORY,,}:latest
+        podman push ghcr.io/${GITHUB_REPOSITORY,,}:$IMAGE_VERSION
 
     # ------------------------------------------
     # Save version information
@@ -119,8 +131,6 @@ jobs:
 
     - name: Save last built version
       if: steps.versions.outputs.changed == 'true'
-      env:
-        GH_PAT: ${{ secrets.GH_PAT }}
       run: |
         echo "$IMAGE_VERSION" > LAST_BUILD_VERSION
 
@@ -129,8 +139,5 @@ jobs:
 
         git add LAST_BUILD_VERSION
         git commit -m "Track built version: $IMAGE_VERSION"
-
-        git remote set-url origin \
-          https://x-access-token:${GH_PAT}@github.com/${{ github.repository }}.git
-
         git push origin HEAD
+```
