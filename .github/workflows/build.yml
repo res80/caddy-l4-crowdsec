@@ -58,9 +58,13 @@ jobs:
         echo "BOUNCER_VERSION=$BOUNCER_VERSION" >> $GITHUB_ENV
         echo "IMAGE_VERSION=$IMAGE_VERSION" >> $GITHUB_ENV
 
-        LAST_VERSION=$(cat LAST_BUILD_VERSION 2>/dev/null || echo "")
+        LAST_CADDY_VERSION=$(cat CADDY_VERSION.txt 2>/dev/null || true)
+        LAST_L4_VERSION=$(cat CADDY_L4_VERSION.txt 2>/dev/null || true)
+        LAST_BOUNCER_VERSION=$(cat CADDY_CROWDSEC_VERSION.txt 2>/dev/null || true)
 
-        if [ "$IMAGE_VERSION" = "$LAST_VERSION" ]; then
+        if [ "$CADDY_VERSION" = "$LAST_CADDY_VERSION" ] && \
+           [ "$L4_VERSION" = "$LAST_L4_VERSION" ] && \
+           [ "$BOUNCER_VERSION" = "$LAST_BOUNCER_VERSION" ]; then
           echo "changed=false" >> $GITHUB_OUTPUT
           echo "No updates found. Skipping build."
         else
@@ -131,12 +135,14 @@ jobs:
     - name: Save last built version
       if: steps.versions.outputs.changed == 'true'
       run: |
-        echo "$IMAGE_VERSION" > LAST_BUILD_VERSION
+        echo "$CADDY_VERSION" > CADDY_VERSION.txt
+        echo "$L4_VERSION" > CADDY_L4_VERSION.txt
+        echo "$BOUNCER_VERSION" > CADDY_CROWDSEC_VERSION.txt
 
         git config user.name github-actions
         git config user.email github-actions@github.com
 
-        git add LAST_BUILD_VERSION
-        git commit -m "Track built version: $IMAGE_VERSION"
+        git add CADDY_VERSION.txt CADDY_L4_VERSION.txt CADDY_CROWDSEC_VERSION.txt
+        git commit -m "Track component versions: $IMAGE_VERSION"
         git push origin HEAD
         
