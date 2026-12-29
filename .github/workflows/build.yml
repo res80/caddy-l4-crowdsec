@@ -15,25 +15,15 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
       with:
         fetch-depth: 0
 
-    - name: Install dependencies
-      run: |
-        sudo apt update
-        sudo apt install -y podman jq git
-
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v6
       with:
         go-version: stable
-
-    - name: Add Go bin to PATH
-      run: echo "$HOME/go/bin" >> $GITHUB_PATH
-
-    - name: Install xcaddy
-      run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+        cache: false
 
     # ------------------------------------------
     # Check source versions
@@ -71,6 +61,20 @@ jobs:
           echo "changed=true" >> $GITHUB_OUTPUT
           echo "Updates detected. Starting build."
         fi
+
+    - name: Install dependencies
+      if: steps.versions.outputs.changed == 'true'
+      run: |
+        sudo apt update
+        sudo apt install -y podman jq git
+
+    - name: Add Go bin to PATH
+      if: steps.versions.outputs.changed == 'true'
+      run: echo "$HOME/go/bin" >> $GITHUB_PATH
+
+    - name: Install xcaddy
+      if: steps.versions.outputs.changed == 'true'
+      run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
 
     # ------------------------------------------
     # Build Caddy
